@@ -1,0 +1,32 @@
+{
+  "transfer_operator.npz": {
+    "purpose": "Transfer operator: transition probabilities, bin edges, training mean and sigma",
+    "version": "1.0 (paper version, doi 10.1029/2025JH000669)",
+    "origin": "M_transfer_operator_3sigma_sie2sie_mon2sep_normTR_TVT_cmip6_185001-201412_vX.nc",
+    "origin_sha256": "0d1af94e5f29f444fc6b325987bf70da597a564587a142828d386935e19cc724",
+    "sha256": "e0b2231a63ddc7b182342c31d817f2af394e558a96160285e261dd5eccd55eaf",
+    "bytes": 2121970,
+    "load": "numpy.load",
+    "regenerate": "Needs the CMIP6 training arrays and old-version/scripts/M1_TO_1D_sie2sie.py. Minutes."
+  },
+  "forced_sie_ensemble_mean.npz": {
+    "purpose": "CMIP6 ensemble-mean SIE per model, historical + SSP5-8.5, 1850 to 2100 (forced component)",
+    "version": "1.0 (paper version, doi 10.1029/2025JH000669)",
+    "origin": "siextent_SImon_models_concat_hist_ssp585_rXi1p1f1_ARCTIC_TF_T_RMMM_NORM_mon2sep_gn_185001-210012.nc",
+    "origin_sha256": "56ce4a47ecf043c325595194fea02b381959a49b27b1f4ae237e8c820bd29940",
+    "sha256": "7ce48c2f12324c093181753e9089e80ac8b169f7e784ca605d017748a0b4c183",
+    "bytes": 858590,
+    "load": "numpy.load",
+    "regenerate": "Needs raw CMIP6 siextentn for 137 members. Hours plus download."
+  },
+  "nn1d_weights.npz": {
+    "purpose": "1D neural network (SIE to September SIE): weights of 1200 networks, bin centers, training mean and sigma",
+    "version": "1.0 (paper version, doi 10.1029/2025JH000669)",
+    "origin": "M_NN_1D_sie2sie/model_output/model_1DNN_sie2sie_*.h5 (1200 files), bin_centers.npz, siextentn_SImon_models_historical_rXi1p1f1_ARCTIC_TF_T_RMMM_NORM2_mon2sep_gn_185001-201412.nc",
+    "origin_sha256": "sha256 of the sorted per-file sha256 list: 94cdb31cc2270442e692931cc17ed0224c3c610d92834ac7398a8227a5db62d2",
+    "sha256": "f4820708a645936ebe8d81b3378e02a6f5b00c78ba0c94ab93030ad592075d75",
+    "bytes": 3332719,
+    "load": "numpy.load",
+    "regenerate": "Cannot be regenerated exactly (no random seed). Originals on Zenodo 10.5281/zenodo.16143257."
+  }
+}
