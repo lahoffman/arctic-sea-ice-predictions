@@ -1,0 +1,66 @@
+# Monthly forecast: fetch NSIDC, issue a forecast if a new month is complete, deploy the site.
+# Safe to run any number of times. A month that was already issued is left untouched.
+name: update forecast
+
+on:
+  schedule:
+    - cron: "17 14 2-12 * *"   # daily while the new monthly value is expected
+    - cron: "17 14 * * 1"      # weekly otherwise
+  workflow_dispatch:
+    inputs:
+      init:
+        description: "Reconstruct a past month (YYYY-MM). Leave empty for the normal update."
+        required: false
+  push:
+    branches: [main]
+    paths: ["site/**", "src/**", "forecasts/**", ".github/workflows/update.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-forecast
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+
+      - name: Check the models before forecasting
+        run: pytest tests -q
+
+      - name: Fetch observations and issue the forecast
+        run: |
+          if [ -n "${{ inputs.init }}" ]; then
+            arcticwatch update --init "${{ inputs.init }}"
+          else
+            arcticwatch update
+          fi
+
+      - name: Save new observations and forecasts
+        run: |
+          git config user.name "arcticWATCH"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/observations forecasts site/data
+          git diff --cached --quiet || (git commit -m "Monthly update $(date -u +%Y-%m-%d)" && git push)
+
+      - name: Assemble the site
+        run: cp -r forecasts site/forecasts
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

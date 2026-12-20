@@ -1,3 +1,6 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
+site/forecasts/
+data/observations/download_in_progress.xlsx
+*.egg-info/

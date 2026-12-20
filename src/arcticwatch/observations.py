@@ -110,8 +110,8 @@ def snapshots(folder=OBS_DIR):
 def fetch(folder=OBS_DIR, url=NSIDC_URL, today=None):
     """Download the workbook, check it, and keep it as a dated snapshot.
 
-    Nothing is saved if the download or the checks fail, or if the file is
-    identical to the latest snapshot.
+    Nothing is saved if the download or the checks fail, or if the monthly
+    values are the same as in the latest snapshot.
 
     Returns (path of the snapshot to use, list of revisions since the previous one).
     """
@@ -124,22 +124,26 @@ def fetch(folder=OBS_DIR, url=NSIDC_URL, today=None):
 
     previous = snapshots(folder)
     digest = hashlib.sha256(data).hexdigest()
-    if previous and hashlib.sha256(previous[-1].read_bytes()).hexdigest() == digest:
-        return previous[-1], []
-
     path = folder / f"nsidc_{today.isoformat()}.xlsx"
     tmp = folder / "download_in_progress.xlsx"
     tmp.write_bytes(data)
     try:
         record = read_monthly_extent(tmp)
         validate(*record)
+        year, month = latest_month(*record, as_of=today)
+        if previous:
+            old = read_monthly_extent(previous[-1])
+            changed = revisions(old, record)
+            same_months = latest_month(*old, as_of=today) == (year, month)
+            if same_months and not changed:        # NSIDC rebuilds the file daily; keep it only if the data changed
+                tmp.unlink()
+                return previous[-1], []
+        else:
+            changed = []
     except Exception:
-        tmp.unlink()
+        tmp.unlink(missing_ok=True)
         raise
     tmp.replace(path)
-
-    changed = revisions(read_monthly_extent(previous[-1]), record) if previous else []
-    year, month = latest_month(*record, as_of=today)
     path.with_suffix(".json").write_text(json.dumps(dict(
         url=url, retrieved=today.isoformat(), last_modified=modified, sha256=digest, bytes=len(data),
         latest_complete_month=f"{year}-{month:02d}",

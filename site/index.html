@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arcticWATCH</title>
+<meta name="description" content="Forecasts of September Arctic sea ice extent from a transfer operator model, updated each month.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{ /* one light theme, built on the logo: navy text, periwinkle context, red for the forecast */
+  color-scheme:light;
+  --page:#F5F6FB; --card:#FFFFFF; --ink:#0A0540; --muted:#5C6183; --line:#DFE2F0;
+  --navy:#07004D; --peri:#7078C4; --peri-soft:#E7E9F6; --red:#B4161B; --red-soft:rgba(180,22,27,.13); --obs:#404040;
+  --display:"Jost","Avenir Next","Century Gothic",sans-serif; --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box} [hidden]{display:none!important} body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 var(--body)}
+main{max-width:1040px;margin:0 auto;padding:20px 20px 40px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance;font-weight:500} h2{font-size:1.2rem}
+p{margin:0} .note{color:var(--muted);font-size:.875rem;max-width:70ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+svg{display:block;width:100%;height:auto;overflow:visible} svg text{font:400 11px var(--body);fill:var(--muted);font-variant-numeric:tabular-nums}
+.grid{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.8125rem;color:var(--muted)} .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;border-radius:99px;padding:2px 10px;border:1px solid var(--line);margin:0 6px 4px 0;white-space:nowrap}
+.pill.yes{color:var(--navy);border-color:var(--peri);background:var(--peri-soft)} .pill.no{color:var(--muted)}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:.8125rem;padding:6px 9px;border-radius:6px;opacity:0;white-space:pre;z-index:5;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header img{height:62px;width:auto} nav{display:flex;gap:6px}
+nav a{font:500 .95rem var(--display);color:var(--navy);text-decoration:none;padding:6px 14px;border-radius:99px;border:1px solid transparent}
+nav a[aria-current="page"]{background:var(--navy);color:#fff} nav a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.draft{font-size:.75rem;color:var(--muted)}
+</style>
+<header>
+  <img alt="arcticWATCH" src="assets/arcticwatch.png">
+  <nav><a href="#forecast" id="nav-forecast">Forecast</a><a href="#skill" id="nav-skill">Model skill</a><a href="#about" id="nav-about">About</a><a href="https://lahoffman.github.io">Lauren Hoffman</a></nav>
+</header>
+<div class="draft" id="fresh"></div>
+<div id="stale" class="card" hidden style="border-color:var(--red)"></div>
+<div id="failed" class="card" hidden>The forecast data could not be loaded. Please try again later.</div>
+
+<div id="page-forecast">
+<style>
+#page-forecast,#page-skill,#page-about{display:flex;flex-direction:column;gap:20px}
+.hero{display:grid;grid-template-columns:minmax(260px,1.15fr) minmax(260px,1fr);gap:20px} @media(max-width:720px){.hero{grid-template-columns:1fr}}
+.kicker{font-size:.8125rem;color:var(--muted)}
+.big{font:500 3.6rem/1 var(--display);color:var(--red);font-variant-numeric:tabular-nums} .big small{font:500 1.05rem var(--body);color:var(--muted);margin-left:8px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.9rem} .facts b{font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<section class="hero">
+  <div class="card">
+    <div class="kicker" id="k1"></div>
+    <div class="big" id="big"></div>
+    <div class="facts" id="facts"></div>
+    <p class="note" id="issued"></p>
+    <p class="note" id="modeNote"></p>
+  </div>
+  <div class="card">
+    <h2 id="skillh"></h2>
+    <div id="pills"></div>
+    <p id="skilltext" style="font-size:.95rem"></p>
+    <p class="note"><b>Reliable</b> means the stated probabilities can be trusted, so the forecast is best read as odds and ranges. <b>Skillful</b> means the central value itself carries information, so a single number becomes meaningful.</p>
+    <p class="note">Both are the published values for this start month, measured on 1979 to 2024. See <a href="#skill">Model skill</a> for every month and lead.</p>
+  </div>
+</section>
+
+<style>.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px} .sub{font-size:.875rem;color:var(--muted);font-weight:500}</style>
+<section class="card">
+  <h2 id="p1h"></h2>
+  <div class="two">
+    <div><div class="sub">Chance of each outcome (%)</div><div id="pdf"></div></div>
+    <div><div class="sub">Chance of a low or high year (%)</div><div id="classes"></div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Forecast</span><span><i style="background:var(--peri);opacity:.55"></i>Climatology: the usual spread of natural variability around the forced trend</span><span><i style="background:var(--obs)"></i><span id="iclab"></span></span></div>
+  <p class="note">Where the red bars stand taller than the periwinkle ones, the forecast makes that outcome more likely than usual. Low and high are measured from the forced trend. Moderate, intense and extreme mean within 1, 1 to 2, and more than 2 standard deviations of natural variability.</p>
+</section>
+
+<style>.avg{display:grid;grid-template-columns:minmax(280px,1.2fr) minmax(260px,1fr);gap:22px;align-items:center} @media(max-width:720px){.avg{grid-template-columns:1fr}}
+table{border-collapse:collapse;font-size:.875rem;width:100%} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top} th{font-weight:500;color:var(--muted)}</style>
+<section class="card">
+  <h2>Averages over the coming Septembers</h2>
+  <div class="avg"><div id="avgchart"></div><div style="overflow-x:auto"><table id="avgtable"></table></div></div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Forecast: thick bar ± 1 standard deviation, thin bar 95% range</span><span><i style="background:var(--peri)"></i>Forced trend</span></div>
+  <p class="note">Where a forecast is reliable but not skillful, the table gives its likely range (± 1 standard deviation) in place of a single value.</p>
+  <p class="note">Each multi-year average comes from its own model, which reads the same average of the start month over the past years. Single Septembers more than one year ahead are not shown, because those forecasts have no skill.</p>
+</section>
+
+<section class="card">
+  <h2 id="trackh"></h2>
+  <div id="track"></div>
+  <div class="legend"><span><i style="background:var(--obs)"></i>Observed September extent (NSIDC)</span><span><i style="background:var(--red)"></i>Forecast with ± 1 standard deviation</span><span><i style="background:var(--peri)"></i>Forced trend as estimated at the time</span></div>
+  <p class="note" id="tracknote"></p>
+  <p class="note"><b>About the forced trend.</b> Forecasts describe departures from a forced trend, taken from CMIP6 models and matched to the long-term observed decline. September extent has changed little since 2007, so recent observations sit above this trend and recent forecasts have been too low.</p>
+</section>
+
+<section class="card">
+  <h2 id="seah"></h2>
+  <style>#seactl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-variant-numeric:tabular-nums}
+  .chip i{width:14px;height:3px;border-radius:2px;display:inline-block} .chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:0 0 0 2px}
+  .chip button:focus-visible,#addyear:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+  #addyear{font:500 .8125rem var(--body);color:var(--ink);background:var(--card);border:1px solid var(--peri);border-radius:99px;padding:4px 10px}</style>
+  <div id="seactl"></div>
+  <div id="season"></div>
+  <p class="note">Monthly mean Arctic sea ice extent in million km². Credit: Sea Ice Index, National Snow and Ice Data Center.</p>
+</section>
+</div>
+
+<div id="page-skill" hidden>
+<style>
+.heat{overflow-x:auto} .heat table{min-width:640px} .heat td,.heat th{text-align:center;padding:7px 4px;border:2px solid var(--card)} .heat th:first-child,.heat td:first-child{text-align:left;color:var(--muted)}
+.heat td.s{font-weight:600;box-shadow:inset 0 0 0 2px var(--red)} .heat td.u{color:var(--muted);font-style:italic}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.8125rem;color:var(--muted)} .key b{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;margin-right:6px;font-weight:500;color:var(--ink)}
+</style>
+<section class="card">
+  <h2>How skill is measured</h2>
+  <p class="note">Skill is R², the share of year-to-year variability around the forced trend that the forecast captures. Zero is no better than climatology. A model counts as skillful when R² beats persistence and its 95% interval is above zero. It counts as reliable when its stated uncertainty matches its actual errors. All values are from Hoffman, Massonnet and Sticker (2025), measured on observations from 1979 to 2024.</p>
+  <p class="note"><b>How to read a forecast.</b> The two properties call for different uses. A reliable forecast should be read as probabilities: the distribution, the odds of a high or low year, and the ranges. A skillful forecast also supports a single best estimate. The forecast page follows this rule. It leads with a number when the model for that month is skillful, and with odds and ranges when it is only reliable.</p>
+  <div class="key"><span><b style="box-shadow:inset 0 0 0 2px var(--red)">0.49</b>skillful</span><span><b style="font-style:italic;color:var(--muted)">0.86</b>uncertainty not reliable</span><span><b style="background:#5A62B5;color:#fff">0.8</b><b style="background:var(--peri-soft)">0.1</b>shading follows R²</span></div>
+</section>
+<section class="card"><h2>Single September, by start month and years ahead</h2><div class="heat" id="heat1"></div>
+  <p class="note">Year 0 is the first September after the start month. Skill is concentrated in forecasts of the coming September made from June, July and August.</p></section>
+<section class="card"><h2>Average of the next Septembers, by start month and number of years</h2><div class="heat" id="heat2"></div>
+  <p class="note">Averages over two to four years keep some skill from winter start months, though their uncertainty is often not reliable.</p></section>
+</div>
+
+<div id="page-about" hidden>
+<section class="card">
+  <h2>What this is</h2>
+  <p class="note">arcticWATCH forecasts the September mean Arctic sea ice extent. A new forecast is issued each month, as soon as the monthly extent from the National Snow and Ice Data Center is complete.</p>
+  <p class="note">Sea ice extent is split into a forced trend, which follows the long-term decline, and natural variability around it. The forced trend comes from six CMIP6 climate models and is matched to the observed long-term decline each month. A transfer operator then gives the probability of each September state from the state of the latest month. It learned these transitions from 24,420 simulated transitions in CMIP6.</p>
+  <p class="note">The method and its evaluation are described in Hoffman, L., Massonnet, F., and Sticker, A. (2025). Probabilistic forecasts of September Arctic sea ice extent at the interannual timescale with data-driven statistical models. Journal of Geophysical Research: Machine Learning and Computation, 2, e2025JH000669. <a href="https://doi.org/10.1029/2025JH000669">https://doi.org/10.1029/2025JH000669</a></p>
+</section>
+<section class="card">
+  <h2>Issued forecasts</h2>
+  <p class="note">Every forecast is kept as it was issued and is never changed afterwards. Operational forecasts were issued from the newest observations at the time. Reconstructed forecasts were computed later for a past month.</p>
+  <div style="overflow-x:auto"><table id="archive"><tr><td>No archived forecasts found.</td></tr></table></div>
+</section>
+<section class="card">
+  <h2>Data and code</h2>
+  <p class="note">Observations are from the Sea Ice Index, Version 4, National Snow and Ice Data Center (<a href="https://doi.org/10.7265/a98x-0f50">https://doi.org/10.7265/a98x-0f50</a>). Climate model output is from CMIP6. The trained models and original analysis are archived at <a href="https://doi.org/10.5281/zenodo.16143257">https://doi.org/10.5281/zenodo.16143257</a>.</p>
+  <p class="note">The code is open under the MIT license at <a href="https://github.com/lahoffman/arctic-sea-ice-predictions">github.com/lahoffman/arctic-sea-ice-predictions</a>. The data behind this page is in <a href="data/latest.json">data/latest.json</a>.</p>
+</section>
+</div>
+
+<style>
+footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:12px}
+.logos{display:flex;align-items:center;gap:34px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 22px} .logos img{height:58px;width:auto} .logos img.wide{height:40px}
+</style>
+<footer>
+  <div class="logos"><img class="wide" alt="UCLouvain" src="assets/uclouvain.png"><img alt="Earth and Life Institute" src="assets/eli.png"><img alt="European Research Council" src="assets/erc.png"></div>
+  <p class="note">The underlying research was funded by the European Union (ERC, Arctic WATCH, 101040858). Views and opinions expressed are those of the authors only and do not necessarily reflect those of the European Union or the European Research Council Executive Agency.</p>
+</footer>
+</main>
+<div id="tip"></div>
+<script>
+fetch("data/latest.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render).catch(e=>{console.error(e);document.getElementById("failed").hidden=false});
+function render(D){
+const NS="http://www.w3.org/2000/svg", MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const f2=v=>v.toFixed(2), pct=v=>Math.round(v*100)+"%";
+const range=(a,b,s=1)=>{const o=[];for(let v=a;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o};
+const path=pts=>pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+function chart(id,{w=640,h=280,x,y,xt,yt,xf=v=>v,yf=v=>v,m=[12,14,26,38],ygrid=true}){
+  const host=document.getElementById(id);host.innerHTML="";const svg=el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"},host);
+  const X=v=>m[3]+(v-x[0])/(x[1]-x[0])*(w-m[1]-m[3]),Y=v=>h-m[2]-(v-y[0])/(y[1]-y[0])*(h-m[0]-m[2]);
+  yt.forEach(v=>{if(ygrid)el("line",{x1:m[3],x2:w-m[1],y1:Y(v),y2:Y(v),class:"grid"},svg);el("text",{x:m[3]-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=yf(v)});
+  xt.forEach(v=>{el("text",{x:X(v),y:h-m[2]+16,"text-anchor":"middle"},svg).textContent=xf(v)});
+  return {svg,X,Y,w,h,m};}
+function dot(c,x,y,tip,color,r=4){el("circle",{cx:x,cy:y,r,fill:color,stroke:"#fff","stroke-width":2},c.svg);el("circle",{cx:x,cy:y,r:11,fill:"transparent","data-tip":tip},c.svg)}
+const pills=s=>`<span class="pill ${s.skillful?"yes":"no"}">${s.skillful?"Skillful":"Not yet skillful"}</span><span class="pill ${s.reliable?"yes":"no"}">${s.reliable?"Reliable uncertainty":"Uncertainty not reliable"}</span>`;
+
+const N=D.next,[iy,im]=D.init.split("-").map(Number),[mu,sg]=D.september_scale,S=N.skill;
+// headline
+k1.textContent=`September ${N.target_year} Arctic sea ice extent, forecast from ${FULL[im-1]} ${iy} observations`;
+if(S.skillful){big.innerHTML=`${f2(N.mean)}<small>± ${f2(N.sd)} million km²</small>`;
+ facts.innerHTML=`<span>95% range <b>${f2(N.low95)} to ${f2(N.high95)}</b></span><span>Forced trend <b>${f2(N.forced_september)}</b></span><span>Chance above forced trend <b>${pct(N.p_above_forced)}</b></span><span>Lead <b>${N.lead_months} months</b></span>`;}
+else{const up=N.p_above_forced>=.5;big.innerHTML=`${pct(up?N.p_above_forced:1-N.p_above_forced)}<small>chance of ending ${up?"above":"below"} the forced trend</small>`;
+ facts.innerHTML=`<span>Likely range <b>${f2(N.mean-N.sd)} to ${f2(N.mean+N.sd)}</b> million km²</span><span>95% range <b>${f2(N.low95)} to ${f2(N.high95)}</b></span><span>Forced trend <b>${f2(N.forced_september)}</b></span><span>Lead <b>${N.lead_months} months</b></span>`;
+ modeNote.textContent=`Shown as odds and ranges because forecasts from ${FULL[im-1]} are reliable but not skillful. The central estimate is ${f2(N.mean)} million km².`;}
+issued.textContent=`${FULL[im-1]} ${iy} extent was ${f2(N.observed_init)} million km², ${Math.abs(N.residual_init_standardized).toFixed(1)} standard deviations ${N.residual_init_standardized>0?"above":"below"} its forced trend.`;
+skillh.textContent=`How good are forecasts made from ${FULL[im-1]}?`;
+document.getElementById("pills").innerHTML=pills(S);
+{const good=D.skill_single.map((r,i)=>r[0].skillful?FULL[i]:null).filter(Boolean),nxt=D.skill_single.findIndex((r,i)=>r[0].skillful&&i+1>im&&i+1<9);
+ skilltext.textContent=S.skillful?`Forecasts from ${FULL[im-1]} capture ${Math.round(S.r2*100)}% of the year-to-year variability around the forced trend.`
+  :`From ${FULL[im-1]}, the forecast is no better than climatology at placing next September, though its stated uncertainty is ${S.reliable?"trustworthy":"not well calibrated"}. Skill arrives with the ${nxt>=0?FULL[nxt]:good[0]} observations (skillful start months: ${good.join(", ")}).`;}
+
+// distribution and classes
+{const B=D.bin_values,p=N.pdf_standardized.map(v=>v*100),q=D.climatology_pdf.map(v=>v*100),top=Math.ceil(Math.max(...p,...q)/5)*5,toX=b=>b*sg+mu+N.forced_september;
+ p1h.textContent=`September ${N.target_year} in detail`;iclab.textContent=`${FULL[im-1]} ${iy} starting anomaly`;
+ const c=chart("pdf",{w:480,h:290,x:[-2.9,2.9],y:[0,top],xt:[-2,-1,0,1,2],yt:range(0,top,5),xf:v=>f2(toX(v))});
+ B.forEach((b,i)=>{el("rect",{x:c.X(b)-9,y:c.Y(q[i]),width:18,height:Math.max(0,c.Y(0)-c.Y(q[i])),rx:2,fill:"var(--peri)",opacity:.45},c.svg)});
+ B.forEach((b,i)=>{if(p[i]>.01)el("rect",{x:c.X(b)-5,y:c.Y(p[i]),width:10,height:c.Y(0)-c.Y(p[i]),rx:2,fill:"var(--red)"},c.svg);
+  el("rect",{x:c.X(b)-10,y:c.m[0],width:20,height:c.h-c.m[0]-c.m[2],fill:"transparent","data-tip":`near ${f2(toX(b))} Mkm²\nforecast ${p[i].toFixed(1)}%\nclimatology ${q[i].toFixed(1)}%`},c.svg)});
+ el("line",{x1:c.X(0),x2:c.X(0),y1:c.m[0]+8,y2:c.h-c.m[2],stroke:"var(--peri)","stroke-width":2,"stroke-dasharray":"5 4"},c.svg);
+ el("text",{x:c.X(0),y:c.m[0]+2,"text-anchor":"middle"},c.svg).textContent="forced trend";
+ const z=Math.max(-2.8,Math.min(2.8,N.residual_init_standardized));el("path",{d:`M${c.X(z)-6} ${c.h-c.m[2]+1}L${c.X(z)+6} ${c.h-c.m[2]+1}L${c.X(z)} ${c.h-c.m[2]-9}Z`,fill:"var(--obs)","data-tip":`${FULL[im-1]} ${iy} anomaly\n${N.residual_init_standardized>0?"+":""}${N.residual_init_standardized.toFixed(2)} standard deviations`},c.svg);
+ el("text",{x:c.w-c.m[1],y:c.h-1,"text-anchor":"end"},c.svg).textContent="Mkm²";
+ const names=["Extreme low","Intense low","Moderate low","Moderate high","Intense high","Extreme high"],cls=b=>b<-2?0:b<-1?1:b<0?2:b<1?3:b<2?4:5,P=[0,0,0,0,0,0],Q=[0,0,0,0,0,0];
+ B.forEach((b,i)=>{P[cls(b)]+=p[i];Q[cls(b)]+=q[i]});const t2=Math.ceil(Math.max(...P,...Q)/10)*10;
+ const k=chart("classes",{w:480,h:290,x:[-.6,5.6],y:[0,t2],xt:range(0,5),yt:range(0,t2,10),xf:i=>names[i].split(" ")[0],m:[12,14,42,38]});
+ names.forEach((n,i)=>{el("rect",{x:k.X(i)-24,y:k.Y(Q[i]),width:22,height:k.Y(0)-k.Y(Q[i]),rx:3,fill:"var(--peri)",opacity:.45,"data-tip":`${n}\nclimatology ${Q[i].toFixed(1)}%`},k.svg);
+  el("rect",{x:k.X(i)+2,y:k.Y(P[i]),width:22,height:Math.max(1,k.Y(0)-k.Y(P[i])),rx:3,fill:"var(--red)","data-tip":`${n}\nforecast ${P[i].toFixed(1)}%\nclimatology ${Q[i].toFixed(1)}%`},k.svg);
+  el("text",{x:k.X(i)+13,y:k.Y(P[i])-5,"text-anchor":"middle",style:"fill:var(--ink);font-weight:500"},k.svg).textContent=Math.round(P[i])});
+ el("line",{x1:k.X(2.5),x2:k.X(2.5),y1:k.m[0]+8,y2:k.h-k.m[2],stroke:"var(--peri)","stroke-width":2,"stroke-dasharray":"5 4"},k.svg);
+ el("text",{x:k.X(1),y:k.h-1,"text-anchor":"middle"},k.svg).textContent="lower than forced trend";el("text",{x:k.X(4),y:k.h-1,"text-anchor":"middle"},k.svg).textContent="higher than forced trend";}
+
+// averages
+{const rows=[{label:`${N.target_year}`,mean:N.mean,sd:N.sd,low95:N.low95,high95:N.high95,forced:N.forced_september,p:N.p_above_forced,skill:S},
+  ...D.averages.map(a=>({label:`${a.first_september} to ${a.last_september}`,mean:a.mean,sd:a.sd,low95:a.low95,high95:a.high95,forced:a.forced_september,p:a.p_above_forced,skill:a.skill}))];
+ const lo=Math.floor(Math.min(...rows.map(r=>r.low95))*2)/2,hi=Math.ceil(Math.max(...rows.map(r=>r.high95))*2)/2;
+ const c=chart("avgchart",{w:520,h:60+rows.length*46,x:[lo,hi],y:[rows.length-.5,-.5],xt:range(lo,hi,.5),yt:[],xf:f2,m:[10,16,28,96]});
+ range(lo,hi,.5).forEach(v=>el("line",{x1:c.X(v),x2:c.X(v),y1:c.m[0],y2:c.h-c.m[2],class:"grid"},c.svg));
+ rows.forEach((r,i)=>{const y=c.Y(i);el("text",{x:c.m[3]-10,y:y+4,"text-anchor":"end",style:"fill:var(--ink)"},c.svg).textContent=r.label;
+  el("line",{x1:c.X(r.low95),x2:c.X(r.high95),y1:y,y2:y,stroke:"var(--red)","stroke-width":2,opacity:.4,"stroke-linecap":"round"},c.svg);
+  el("line",{x1:c.X(r.mean-r.sd),x2:c.X(r.mean+r.sd),y1:y,y2:y,stroke:"var(--red)","stroke-width":7,opacity:.45,"stroke-linecap":"round"},c.svg);
+  el("rect",{x:c.X(r.forced)-2,y:y-13,width:4,height:26,rx:2,fill:"var(--peri)","data-tip":`forced trend ${f2(r.forced)} Mkm²`},c.svg);
+  dot(c,c.X(r.mean),y,`${r.label}\n${f2(r.mean)} ± ${f2(r.sd)} Mkm²\n95% range ${f2(r.low95)} to ${f2(r.high95)}\nforced ${f2(r.forced)}`,r.skill.skillful?"var(--red)":"#E3A9AB",5)});
+ el("text",{x:c.w-c.m[1],y:c.h-1,"text-anchor":"end"},c.svg).textContent="Mkm²";
+ avgtable.innerHTML="<tr><th>Septembers</th><th>Forecast (Mkm²)</th><th>Above forced</th><th>Published skill</th></tr>"+rows.map(r=>`<tr><td>${r.label}</td><td>${r.skill.skillful?`${f2(r.mean)} ± ${f2(r.sd)}`:`${f2(r.mean-r.sd)} to ${f2(r.mean+r.sd)}`}</td><td>${pct(r.p)}</td><td>${pills(r.skill)}</td></tr>`).join("");}
+
+// track record
+{const T=D.track,O=D.september,y1=D.forced_ahead[D.forced_ahead.length-1].year;
+ trackh.textContent=`Track record of forecasts made from ${FULL[im-1]}`;
+ const c=chart("track",{w:1000,h:340,x:[1978,y1+1],y:[2,8],xt:range(1980,y1,5),yt:range(2,8)});
+ const all=[...T,{target:N.target_year,mean:N.mean,sd:N.sd,forced:N.forced_september,obs:null,now:1}];
+ el("path",{d:path(all.map(t=>[c.X(t.target),c.Y(t.mean+t.sd)]).concat(all.slice().reverse().map(t=>[c.X(t.target),c.Y(t.mean-t.sd)])))+"Z",fill:"var(--red-soft)"},c.svg);
+ el("path",{d:path(all.map(t=>[c.X(t.target),c.Y(t.forced)]).concat(D.forced_ahead.slice(1).map(f=>[c.X(f.year),c.Y(f.forced)]))),fill:"none",stroke:"var(--peri)","stroke-width":2,"stroke-dasharray":"5 4"},c.svg);
+ el("path",{d:path(all.map(t=>[c.X(t.target),c.Y(t.mean)])),fill:"none",stroke:"var(--red)","stroke-width":2},c.svg);
+ el("path",{d:path(O.map(o=>[c.X(o.year),c.Y(o.obs)])),fill:"none",stroke:"var(--obs)","stroke-width":2},c.svg);
+ O.forEach(o=>dot(c,c.X(o.year),c.Y(o.obs),`September ${o.year}\nobserved ${f2(o.obs)} Mkm²`,"var(--obs)",2.5));
+ all.forEach(t=>dot(c,c.X(t.target),c.Y(t.mean),`September ${t.target}\nforecast ${f2(t.mean)} ± ${f2(t.sd)} Mkm²`+(t.obs!=null?`\nobserved ${f2(t.obs)}`:"")+`\nforced ${f2(t.forced)}`,"var(--red)",t.now?6:2.5));
+ el("text",{x:c.X(N.target_year)+10,y:c.Y(N.mean)-8,style:"fill:var(--red);font-weight:600"},c.svg).textContent=`${N.target_year} forecast`;
+ const v=T.filter(t=>t.obs!=null),rm=Math.sqrt(v.reduce((s,t)=>s+(t.mean-t.obs)**2,0)/v.length),inside=v.filter(t=>Math.abs(t.mean-t.obs)<=t.sd).length;
+ tracknote.textContent=`Forecasts before ${N.target_year} are reconstructed, each using only the data available at the time. Over ${v[0].target} to ${v[v.length-1].target} the typical error is ${f2(rm)} Mkm², and the observed value fell within one standard deviation in ${inside} of ${v.length} years.`;}
+
+// seasonal cycle with selectable years
+{const POOL=["#07004D","#404040","#3F6FB5","#8A5A9E","#2E8B7A"],MAXY=5,picked=new Map([[iy-1,POOL[0]],[2012,POOL[1]]]);
+ const yearsAll=Object.keys(D.monthly).map(Number).filter(y=>y!==iy).sort((a,b)=>b-a);
+ seah.textContent="Sea ice extent through the year";
+ function controls(){const host=document.getElementById("seactl");host.innerHTML="";
+  const chip=(label,col,y)=>{const c=document.createElement("span");c.className="chip";c.innerHTML=`<i style="background:${col}"></i>${label}`;
+   if(y){const x=document.createElement("button");x.textContent="×";x.setAttribute("aria-label","Remove "+y);x.onclick=()=>{picked.delete(y);draw()};c.appendChild(x)}host.appendChild(c)};
+  chip(iy,"var(--red)");[...picked].forEach(([y,col])=>chip(y,col,y));chip("1981 to 2010 average","var(--peri)");
+  const sel=document.createElement("select");sel.id="addyear";sel.setAttribute("aria-label","Add a year");sel.innerHTML=`<option value="">Add a year</option>`+yearsAll.filter(y=>!picked.has(y)).map(y=>`<option>${y}</option>`).join("");
+  sel.disabled=picked.size>=MAXY;sel.onchange=()=>{const y=+sel.value;if(y){picked.set(y,POOL.find(c=>![...picked.values()].includes(c)));draw()}};host.appendChild(sel);
+  if(picked.size>=MAXY){const n=document.createElement("span");n.className="note";n.textContent="Remove a year to add another.";host.appendChild(n)}}
+ function draw(){controls();
+  const c=chart("season",{w:1000,h:340,x:[.6,12.9],y:[2,16],xt:range(1,12),yt:range(2,16,2),xf:v=>MON[v-1],m:[12,60,26,38]});
+  const lines=[["1981 to 2010 average",D.monthly_average_1981_2010,"var(--peri)",2,0],...[...picked].map(([y,col])=>[String(y),D.monthly[y],col,1.75,0]),[String(iy),D.monthly[iy],"var(--red)",3,1]];
+  const ends=[];lines.forEach(([name,vals,col,wd,main])=>{const pts=vals.map((v,i)=>v==null?null:[c.X(i+1),c.Y(v)]).filter(Boolean);
+   el("path",{d:path(pts),fill:"none",stroke:col,"stroke-width":wd,"stroke-linejoin":"round"},c.svg);
+   vals.forEach((v,i)=>v!=null&&dot(c,c.X(i+1),c.Y(v),`${MON[i]} · ${name}\n${f2(v)} Mkm²`,col,main?3.5:0));
+   if(name.length==4)ends.push({name,col,x:pts[pts.length-1][0],y:pts[pts.length-1][1],main})});
+  ends.sort((a,b)=>a.y-b.y).forEach((e,i,a)=>{e.y2=i&&e.y-a[i-1].y2<13?a[i-1].y2+13:e.y;el("text",{x:e.x+10,y:e.y2+4,style:`fill:${e.col};font-weight:${e.main?600:500}`},c.svg).textContent=e.name})}
+ draw();}
+
+// skill page
+function heat(id,rows,cols,note){const shade=v=>{const t=Math.max(0,Math.min(1,v/.9));return t<=0?"transparent":`rgba(90,98,181,${(.12+.88*t).toFixed(2)})`};
+ document.getElementById(id).innerHTML="<table><tr><th>Start month</th>"+cols.map(c=>`<th>${c}</th>`).join("")+"</tr>"+rows.map((r,i)=>`<tr><td>${FULL[i]}</td>`+r.map(s=>`<td class="${s.skillful?"s":""} ${s.reliable?"":"u"}" style="background:${shade(s.r2)};${s.r2>.55?"color:#fff":""}" data-tip="R² ${f2(s.r2)} (${f2(s.r2_interval[0])} to ${f2(s.r2_interval[1])})\nreliability ${f2(s.reliability)} (${f2(s.reliability_interval[0])} to ${f2(s.reliability_interval[1])})">${f2(s.r2)}</td>`).join("")+"</tr>").join("")+"</table>";}
+heat("heat1",D.skill_single,range(0,9).map(v=>"Year "+v));
+heat("heat2",D.skill_average,range(1,10).map(v=>v==1?"1 year":v+" years"));
+
+// pages
+function route(){const cur=["skill","about"].includes(location.hash.slice(1))?location.hash.slice(1):"forecast";
+ ["forecast","skill","about"].forEach(p=>{document.getElementById("page-"+p).hidden=p!==cur;document.getElementById("nav-"+p).setAttribute("aria-current",p===cur?"page":"false")})}
+addEventListener("hashchange",route);route();
+addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.opacity=0;return}
+ tip.textContent=t.getAttribute("data-tip");tip.style.opacity=1;const r=tip.getBoundingClientRect();
+ tip.style.left=Math.min(innerWidth-r.width-8,e.clientX+14)+"px";tip.style.top=Math.max(8,e.clientY-r.height-10)+"px"});
+
+// freshness
+{const now=new Date(),behind=(now.getUTCFullYear()-iy)*12+(now.getUTCMonth()+1-im);
+ fresh.textContent=`Forecast from ${FULL[im-1]} ${iy} observations, issued ${D.built}. Transfer operator of Hoffman, Massonnet and Sticker (2025).`;
+ if(behind>2||(behind==2&&now.getUTCDate()>12)){stale.hidden=false;stale.textContent=`This forecast is out of date. It uses observations through ${FULL[im-1]} ${iy}, and a newer month should be available. The automatic update may have failed.`}}
+// archive
+fetch("forecasts/index.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(rows=>{if(!rows.length)return;
+ archive.innerHTML="<tr><th>Start month</th><th>Target</th><th>Central estimate</th><th>95% range</th><th>Above forced</th><th>Status</th><th>Issued</th><th>File</th></tr>"+rows.slice().reverse().map(r=>`<tr><td>${r.init}</td><td>September ${r.target_year}</td><td>${f2(r.mean)} ± ${f2(r.sd)}</td><td>${f2(r.low95)} to ${f2(r.high95)}</td><td>${pct(r.p_above_forced)}</td><td>${r.status}</td><td>${r.issued}</td><td><a href="forecasts/${r.file}">${r.file}</a></td></tr>`).join("")}).catch(()=>{});
+}
+</script>
+</body>
+</html>
