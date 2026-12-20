@@ -1,0 +1,7 @@
+numpy
+openpyxl
+
+[dev]
+pytest
+h5py
+netCDF4

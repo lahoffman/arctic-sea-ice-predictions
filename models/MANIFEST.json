@@ -28,5 +28,15 @@
     "bytes": 3332719,
     "load": "numpy.load",
     "regenerate": "Cannot be regenerated exactly (no random seed). Originals on Zenodo 10.5281/zenodo.16143257."
+  },
+  "to_paper_statistics.npz": {
+    "purpose": "Published skill of the transfer operator on observations (R2, reliability, 95% intervals, persistence) and the climatological distribution of September residuals in the training data",
+    "version": "1.0 (paper version, doi 10.1029/2025JH000669)",
+    "origin": "performance_CI_TO1D_NN2D_OBS.nc, TO_sie2sie_performance_obs.nc, M_transfer_operator_3sigma_sie2sie_mon2sep_normTR_TVT_cmip6_185001-201412_vX.nc",
+    "origin_sha256": "aaa21314d9dbbc273e02754c1c21d45ab38316ddf0fc7d302872d875856c84ef",
+    "sha256": "74e962a5afadc41d165b1fd5163a8fb96a528a8ef9921ff2d3a0efeba387d81d",
+    "bytes": 33035,
+    "load": "numpy.load",
+    "regenerate": "Needs the saved hindcasts and old-version/scripts/E2_EVAL_model_performance_TO1D_NN2D_OBS_CI.py."
   }
 }

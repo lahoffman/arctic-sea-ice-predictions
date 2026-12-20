@@ -1,6 +1,7 @@
 """Freeze the trained models into small npz files and write MANIFEST.json.
 
 Run once: python models/freeze_artifacts.py /path/to/data/transfer-operator
+Add a file name (e.g. to_paper_statistics.npz) to rebuild only that file.
 Values are copied as stored (float32). Nothing is retrained or rescaled.
 """
 import glob
@@ -85,10 +86,31 @@ def freeze_nn1d(src):
     return out, files
 
 
-def main(src):
-    entries = {}
+def freeze_paper_statistics(src):
+    """Skill of the TO on observations (paper Fig. 4) and the climatological September distribution."""
+    ci = nc.Dataset(os.path.join(src, "performance_CI_TO1D_NN2D_OBS.nc"))
+    perf = nc.Dataset(os.path.join(src, "TO_sie2sie_performance_obs.nc"))
+    to = nc.Dataset(os.path.join(src, TO_FILE))
+    september = raw(to, "train_standardized")[:, 13]          # [member, year, T]
+    edges = raw(to, "transfer_bins")[:, 13]
+    clim = np.array([np.histogram(september[:, :, T][np.isfinite(september[:, :, T])], bins=edges)[0] for T in range(10)])
+    return dict(                                              # skill arrays are [month, T, tau]
+        r2=raw(ci, "to_cod"), r2_interval=raw(ci, "to_cod_CI"),
+        reliability=raw(ci, "to_rel"), reliability_interval=raw(ci, "to_rel_CI"),
+        r2_persistence=raw(perf, "persistence_cod")[5:],
+        climatology_pdf=clim / clim.sum(axis=1, keepdims=True),   # [T, bin]
+    )
+
+
+def main(src, only=None):
+    manifest = os.path.join(HERE, "MANIFEST.json")
+    entries = json.load(open(manifest)) if only and os.path.exists(manifest) else {}
 
     def save(name, arrays, purpose, origin, origin_sha, regenerate):
+        if only and name != only:
+            return
+        if callable(arrays):
+            arrays = arrays()
         path = os.path.join(HERE, name)
         np.savez_compressed(path, **arrays)
         back = np.load(path)
@@ -97,27 +119,34 @@ def main(src):
                              origin=origin, origin_sha256=origin_sha, sha256=sha256(path),
                              bytes=os.path.getsize(path), load="numpy.load", regenerate=regenerate)
 
-    save("transfer_operator.npz", freeze_transfer_operator(src),
+    save("transfer_operator.npz", lambda: freeze_transfer_operator(src),
          "Transfer operator: transition probabilities, bin edges, training mean and sigma",
          TO_FILE, sha256(os.path.join(src, TO_FILE)),
          "Needs the CMIP6 training arrays and old-version/scripts/M1_TO_1D_sie2sie.py. Minutes.")
-    save("forced_sie_ensemble_mean.npz", freeze_forced(src),
+    save("forced_sie_ensemble_mean.npz", lambda: freeze_forced(src),
          "CMIP6 ensemble-mean SIE per model, historical + SSP5-8.5, 1850 to 2100 (forced component)",
          FORCED_FILE, sha256(os.path.join(src, FORCED_FILE)),
          "Needs raw CMIP6 siextentn for 137 members. Hours plus download.")
-    nn, files = freeze_nn1d(src)
+    files = sorted(glob.glob(os.path.join(src, NN_DIR, "model_1DNN_sie2sie_*.h5")))
     h = hashlib.sha256()
-    for p in files:
-        h.update(sha256(p).encode())
-    save("nn1d_weights.npz", nn,
+    if not only or only == "nn1d_weights.npz":
+        for p in files:
+            h.update(sha256(p).encode())
+    save("nn1d_weights.npz", lambda: freeze_nn1d(src)[0],
          "1D neural network (SIE to September SIE): weights of 1200 networks, bin centers, training mean and sigma",
          f"{NN_DIR}/model_1DNN_sie2sie_*.h5 (1200 files), bin_centers.npz, {TRAIN_FILE}", "sha256 of the sorted per-file sha256 list: " + h.hexdigest(),
          "Cannot be regenerated exactly (no random seed). Originals on Zenodo 10.5281/zenodo.16143257.")
-    with open(os.path.join(HERE, "MANIFEST.json"), "w") as f:
+    save("to_paper_statistics.npz", lambda: freeze_paper_statistics(src),
+         "Published skill of the transfer operator on observations (R2, reliability, 95% intervals, persistence) "
+         "and the climatological distribution of September residuals in the training data",
+         "performance_CI_TO1D_NN2D_OBS.nc, TO_sie2sie_performance_obs.nc, " + TO_FILE,
+         sha256(os.path.join(src, "performance_CI_TO1D_NN2D_OBS.nc")),
+         "Needs the saved hindcasts and old-version/scripts/E2_EVAL_model_performance_TO1D_NN2D_OBS_CI.py.")
+    with open(manifest, "w") as f:
         json.dump(entries, f, indent=2)
     for k, v in entries.items():
         print(f"{v['bytes']/1e6:6.2f} MB  {k}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

@@ -48,6 +48,16 @@ def main(src):
         nn_ic_x=raw(nn_ics, "x_ics")[::5, 0],
         nn_ic_pdf=raw(nn_ics, "model_prediction_ics")[:, 0, :, ::5, :],
     )
+    # multi-year means: T-year model at lag T-1 (the next T Septembers)
+    diag = np.arange(10)
+    np.savez_compressed(
+        os.path.join(HERE, "reference_multiyear.npz"),
+        sie_obs=raw(cal, "sie_obs"),                               # [T, time_frame, year 1978..2024]
+        forced=raw(cal, "fit_mean_weighted"),
+        residual=raw(cal, "residual_mean_weighted"),
+        to_mean=raw(to_perf, "to_prediction_mean")[5:, diag, diag],  # [month, T, target year]
+        to_sd=raw(to_perf, "to_prediction_err")[5:, diag, diag],
+    )
 
 
 if __name__ == "__main__":

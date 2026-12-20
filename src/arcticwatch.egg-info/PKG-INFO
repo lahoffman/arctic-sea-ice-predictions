@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: arcticwatch
+Version: 0.1.0
+Summary: Operational forecasts of September Arctic sea ice extent
+Requires-Python: >=3.10
+Requires-Dist: numpy
+Requires-Dist: openpyxl
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: h5py; extra == "dev"
+Requires-Dist: netCDF4; extra == "dev"

@@ -1,0 +1,9 @@
+{
+ "url": "https://noaadata.apps.nsidc.org/NOAA/G02135/seaice_analysis/Sea_Ice_Index_Monthly_Data_with_Statistics_G02135_v4.0.xlsx",
+ "retrieved": "2026-12-20",
+ "last_modified": "Sun, 20 Dec 2026 11:21:33 GMT",
+ "sha256": "5eafa8383dfe4cb7ae00b53383ba98d66107de879ee08edff1d7e2e3f1e390bf",
+ "bytes": 132365,
+ "latest_complete_month": "2026-11",
+ "revisions": []
+}
