@@ -1,10 +1,12 @@
 """Command line.
 
+    arcticwatch update            fetch, and issue a forecast if a new month is complete
     arcticwatch fetch
     arcticwatch forecast [--obs FILE] [--init YYYY-MM] [--json OUT]
     arcticwatch site [--obs FILE] [--init YYYY-MM]
 """
 import argparse
+import datetime
 import json
 
 from .forecast import forecast
@@ -21,6 +23,9 @@ def main():
     w = sub.add_parser("site", help="write site/data/latest.json for the website")
     w.add_argument("--obs")
     w.add_argument("--init")
+    u = sub.add_parser("update", help="fetch observations and issue the forecast for a newly complete month")
+    u.add_argument("--obs", help="use this workbook and skip the download")
+    u.add_argument("--init", help="issue a past month as a reconstructed forecast, YYYY-MM")
     sub.add_parser("fetch", help="download the latest NSIDC workbook into data/observations")
     args = parser.parse_args()
 
@@ -31,6 +36,9 @@ def main():
         for y, m, old, new in changed:
             print(f"  {y}-{m:02d}: {old} -> {new}")
         return
+
+    if args.command == "update":
+        return update(args)
 
     obs = args.obs or (snapshots() or [None])[-1]
     if obs is None:
@@ -52,6 +60,25 @@ def main():
     if getattr(args, "json", None):
         with open(args.json, "w") as out:
             json.dump(rows, out, indent=1)
+
+
+
+def update(args):
+    """Monthly job. Does nothing if the newest complete month was already issued."""
+    from . import archive, dashboard
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    obs = args.obs or fetch()[0]
+    years, extent = read_monthly_extent(obs)
+    newest = latest_month(years, extent, as_of=today)
+    year, month = map(int, args.init.split("-")) if args.init else newest
+    if archive.path_for(year, month).exists():
+        print(f"{year}-{month:02d} was already issued. Nothing to do.")
+        return
+    status = "operational" if (year, month) == newest else "reconstructed"
+    path = archive.issue(years, extent, year, month, obs, status)
+    print(f"Issued {status} forecast {path.name}")
+    if status == "operational":
+        print("Wrote", dashboard.write(dashboard.build(years, extent, year, month)))
 
 
 if __name__ == "__main__":

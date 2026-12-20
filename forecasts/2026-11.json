@@ -1,0 +1,229 @@
+{
+ "init": "2026-11",
+ "status": "operational",
+ "issued": "2026-12-20",
+ "software_version": "0.1.0",
+ "model": "transfer operator, Hoffman, Massonnet and Sticker (2025), doi:10.1029/2025JH000669",
+ "calibration": "forced component fit on observations through 2026-11",
+ "units": "million km2",
+ "observations": {
+  "file": "nsidc_2026-12-20.xlsx",
+  "sha256": "5eafa8383dfe4cb7ae00b53383ba98d66107de879ee08edff1d7e2e3f1e390bf",
+  "source": "NSIDC Sea Ice Index (G02135)"
+ },
+ "model_files": {
+  "transfer_operator.npz": "e0b2231a63ddc7b182342c31d817f2af394e558a96160285e261dd5eccd55eaf",
+  "forced_sie_ensemble_mean.npz": "7ce48c2f12324c093181753e9089e80ac8b169f7e784ca605d017748a0b4c183"
+ },
+ "next_september": {
+  "init": "2026-11",
+  "target_year": 2027,
+  "lead_months": 10,
+  "observed_init": 8.93,
+  "forced_init": 8.787,
+  "residual_init_standardized": 0.298,
+  "forced_september": 3.506,
+  "mean": 3.633,
+  "sd": 0.468,
+  "median": 3.58,
+  "low95": 2.704,
+  "high95": 4.602,
+  "p_above_forced": 0.621,
+  "pdf_standardized": [
+   0.00158,
+   0.00079,
+   0.00198,
+   0.00672,
+   0.00711,
+   0.01541,
+   0.02845,
+   0.05452,
+   0.06717,
+   0.08929,
+   0.10589,
+   0.12762,
+   0.12841,
+   0.11932,
+   0.09719,
+   0.05808,
+   0.03832,
+   0.02331,
+   0.01541,
+   0.0083,
+   0.00198,
+   0.00316
+  ],
+  "skill": {
+   "r2": -0.06,
+   "r2_interval": [
+    -0.37,
+    0.15
+   ],
+   "reliability": 1.09,
+   "reliability_interval": [
+    0.85,
+    1.32
+   ],
+   "skillful": false,
+   "reliable": true
+  }
+ },
+ "averages": [
+  {
+   "init": "2026-11",
+   "years": 2,
+   "first_september": 2027,
+   "last_september": 2028,
+   "residual_init_standardized": 0.005,
+   "forced_september": 3.37,
+   "mean": 3.396,
+   "sd": 0.39,
+   "median": 3.435,
+   "low95": 2.533,
+   "high95": 4.079,
+   "p_above_forced": 0.532,
+   "pdf_standardized": [
+    0.00228,
+    0.0013,
+    0.00391,
+    0.00554,
+    0.01305,
+    0.02414,
+    0.02903,
+    0.05316,
+    0.08513,
+    0.11057,
+    0.1396,
+    0.13731,
+    0.12655,
+    0.09817,
+    0.07567,
+    0.04729,
+    0.02414,
+    0.00978,
+    0.00587,
+    0.00489,
+    0.00098,
+    0.00163
+   ],
+   "skill": {
+    "r2": -0.03,
+    "r2_interval": [
+     -0.38,
+     0.18
+    ],
+    "reliability": 0.98,
+    "reliability_interval": [
+     0.79,
+     1.15
+    ],
+    "skillful": false,
+    "reliable": true
+   }
+  },
+  {
+   "init": "2026-11",
+   "years": 3,
+   "first_september": 2027,
+   "last_september": 2029,
+   "residual_init_standardized": 0.115,
+   "forced_september": 3.227,
+   "mean": 3.262,
+   "sd": 0.363,
+   "median": 3.288,
+   "low95": 2.568,
+   "high95": 4.007,
+   "p_above_forced": 0.544,
+   "pdf_standardized": [
+    0.00171,
+    0.00068,
+    0.00443,
+    0.00546,
+    0.00955,
+    0.01808,
+    0.03411,
+    0.05935,
+    0.07981,
+    0.10607,
+    0.13677,
+    0.14256,
+    0.12108,
+    0.10437,
+    0.07606,
+    0.04638,
+    0.02797,
+    0.01091,
+    0.00477,
+    0.0058,
+    0.00205,
+    0.00205
+   ],
+   "skill": {
+    "r2": -0.03,
+    "r2_interval": [
+     -0.27,
+     0.12
+    ],
+    "reliability": 0.94,
+    "reliability_interval": [
+     0.76,
+     1.12
+    ],
+    "skillful": false,
+    "reliable": true
+   }
+  },
+  {
+   "init": "2026-11",
+   "years": 5,
+   "first_september": 2027,
+   "last_september": 2031,
+   "residual_init_standardized": 0.881,
+   "forced_september": 2.992,
+   "mean": 3.18,
+   "sd": 0.368,
+   "median": 3.157,
+   "low95": 2.501,
+   "high95": 3.921,
+   "p_above_forced": 0.682,
+   "pdf_standardized": [
+    0.00168,
+    0.00084,
+    0.0,
+    0.0,
+    0.00674,
+    0.01011,
+    0.01853,
+    0.03538,
+    0.04465,
+    0.07919,
+    0.12047,
+    0.11879,
+    0.11457,
+    0.1112,
+    0.1011,
+    0.07329,
+    0.06234,
+    0.03623,
+    0.02696,
+    0.01348,
+    0.00842,
+    0.01601
+   ],
+   "skill": {
+    "r2": -0.05,
+    "r2_interval": [
+     -0.27,
+     0.13
+    ],
+    "reliability": 0.86,
+    "reliability_interval": [
+     0.69,
+     1.02
+    ],
+    "skillful": false,
+    "reliable": true
+   }
+  }
+ ]
+}

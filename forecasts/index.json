@@ -1,0 +1,14 @@
+[
+ {
+  "init": "2026-11",
+  "status": "operational",
+  "issued": "2026-12-20",
+  "target_year": 2027,
+  "mean": 3.633,
+  "sd": 0.468,
+  "low95": 2.704,
+  "high95": 4.602,
+  "p_above_forced": 0.621,
+  "file": "2026-11.json"
+ }
+]
