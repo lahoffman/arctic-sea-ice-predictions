@@ -10,8 +10,9 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "openpyxl"]
 
 [project.optional-dependencies]
-test = ["pytest"]
-dev = ["pytest", "h5py", "netCDF4"]
+report = ["matplotlib"]
+test = ["pytest", "matplotlib"]
+dev = ["pytest", "matplotlib", "h5py", "netCDF4"]
 
 [project.scripts]
 arcticwatch = "arcticwatch.cli:main"

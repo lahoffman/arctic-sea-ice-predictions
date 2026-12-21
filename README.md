@@ -9,7 +9,7 @@ models are stored in `models/` and only applied to new observations.
 
 ## What happens each month
 
-A GitHub Actions job (`.github/workflows/update.yml`) runs `arcticwatch update`. It
+A GitHub Actions job (`.github/workflows/update.yml`) runs `arcticwatch update` every day from the 7th to the 14th, and again on the 21st and 28th as a fallback. Once a month is issued, later runs do nothing. Each run
 
 1. downloads the NSIDC Sea Ice Index workbook and checks it,
 2. finds the newest complete month,
@@ -38,6 +38,21 @@ To look at the page locally:
 cp -r forecasts site/ && python -m http.server -d site
 ```
 
+## Sea Ice Outlook reports
+
+When the forecast uses May, June, July or August data, the monthly job also writes a draft report
+for the matching Outlook round (June, July, August, September) in `reports/<year>/<round>/`, converts it to
+a PDF, and opens a GitHub issue so you get an email. Nothing is ever submitted for you.
+
+```bash
+arcticwatch report --init 2027-05            # draft the June report by hand
+arcticwatch report-status 2027 june reviewed # then: submitted, published
+```
+
+- The wording lives in `templates/sio_report.md`. Words starting with `$` are filled in automatically. The PDF layout is in `templates/sio_style.html`.
+- Each spring, put the new deadlines in `templates/sio_settings.json` from the Outlook call for contributions.
+- A draft is regenerated freely. Once marked reviewed or later, it is never overwritten.
+
 ## Folders
 
 | Folder | What it holds |
@@ -47,6 +62,7 @@ cp -r forecasts site/ && python -m http.server -d site
 | `data/observations/` | NSIDC workbooks as downloaded, one per change in the data |
 | `forecasts/` | Every issued forecast, one file per start month, never overwritten |
 | `site/` | The web page. It reads `site/data/latest.json` |
+| `templates/`, `reports/` | Sea Ice Outlook template and the generated reports |
 | `tests/` | Checks against the original results |
 | `old-version/` | The original analysis scripts from the paper, unchanged |
 

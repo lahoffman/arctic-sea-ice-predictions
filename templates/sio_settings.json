@@ -1,0 +1,18 @@
+{
+  "_how_to_update": "Each spring, read the Sea Ice Outlook call for contributions and edit 'deadline' for each round. Leave a deadline empty if it is not announced yet.",
+  "author": "Lauren Hoffman",
+  "affiliation": "University of California, Santa Cruz",
+  "rounds": {
+    "june":      {"data_through_month": 5, "deadline": ""},
+    "july":      {"data_through_month": 6, "deadline": ""},
+    "august":    {"data_through_month": 7, "deadline": ""},
+    "september": {"data_through_month": 8, "deadline": ""}
+  },
+  "published_skill_1979_2024": {
+    "_source": "Hoffman, Massonnet and Sticker (2025), Figure 5. Keyed by the month of the input data.",
+    "5": {"acc": 0.90, "acc_detrended": 0.17},
+    "6": {"acc": 0.92, "acc_detrended": 0.55},
+    "7": {"acc": 0.95, "acc_detrended": 0.71},
+    "8": {"acc": 0.98, "acc_detrended": 0.93}
+  }
+}

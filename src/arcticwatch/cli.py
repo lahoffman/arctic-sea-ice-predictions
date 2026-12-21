@@ -4,11 +4,14 @@
     arcticwatch fetch
     arcticwatch forecast [--obs FILE] [--init YYYY-MM] [--json OUT]
     arcticwatch site [--obs FILE] [--init YYYY-MM]
+    arcticwatch report [--obs FILE] [--init YYYY-MM]      draft the Sea Ice Outlook report
+    arcticwatch report-status YEAR ROUND STATUS          draft, reviewed, submitted or published
 """
 import argparse
 import datetime
 import json
 
+from .config import FIRST_ISSUE_DAY
 from .forecast import forecast
 from .observations import fetch, latest_month, read_monthly_extent, snapshots
 
@@ -26,6 +29,14 @@ def main():
     u = sub.add_parser("update", help="fetch observations and issue the forecast for a newly complete month")
     u.add_argument("--obs", help="use this workbook and skip the download")
     u.add_argument("--init", help="issue a past month as a reconstructed forecast, YYYY-MM")
+    u.add_argument("--now", action="store_true", help="issue even before day 7 of the month")
+    r = sub.add_parser("report", help="draft the Sea Ice Outlook report for the round that uses this month")
+    r.add_argument("--obs")
+    r.add_argument("--init")
+    t = sub.add_parser("report-status", help="mark a report as draft, reviewed, submitted or published")
+    t.add_argument("year", type=int)
+    t.add_argument("round")
+    t.add_argument("status")
     sub.add_parser("fetch", help="download the latest NSIDC workbook into data/observations")
     args = parser.parse_args()
 
@@ -39,12 +50,20 @@ def main():
 
     if args.command == "update":
         return update(args)
+    if args.command == "report-status":
+        from . import report
+        print("Updated", report.set_status(args.year, args.round, args.status))
+        return
 
     obs = args.obs or (snapshots() or [None])[-1]
     if obs is None:
         parser.error("no snapshot in data/observations; run 'arcticwatch fetch' or pass --obs")
     years, extent = read_monthly_extent(obs)
     year, month = map(int, args.init.split("-")) if args.init else latest_month(years, extent)
+    if args.command == "report":
+        from . import report
+        print("Draft written to", report.draft(years, extent, year, month, obs))
+        return
     if args.command == "site":
         from . import dashboard
         print("Wrote", dashboard.write(dashboard.build(years, extent, year, month)))
@@ -75,10 +94,16 @@ def update(args):
         print(f"{year}-{month:02d} was already issued. Nothing to do.")
         return
     status = "operational" if (year, month) == newest else "reconstructed"
+    if status == "operational" and today.day < FIRST_ISSUE_DAY and not args.now:
+        print(f"{year}-{month:02d} is available but is not issued before day {FIRST_ISSUE_DAY} of the month.")
+        return
     path = archive.issue(years, extent, year, month, obs, status)
     print(f"Issued {status} forecast {path.name}")
     if status == "operational":
         print("Wrote", dashboard.write(dashboard.build(years, extent, year, month)))
+        from . import report
+        if report.round_for_month(month):
+            print("Sea Ice Outlook draft written to", report.draft(years, extent, year, month, obs))
 
 
 if __name__ == "__main__":

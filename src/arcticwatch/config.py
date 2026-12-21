@@ -10,3 +10,5 @@ SEPTEMBER = 9
 OBS_DIR = ROOT / "data" / "observations"
 NSIDC_URL = ("https://noaadata.apps.nsidc.org/NOAA/G02135/seaice_analysis/"
              "Sea_Ice_Index_Monthly_Data_with_Statistics_G02135_v4.0.xlsx")
+
+FIRST_ISSUE_DAY = 7     # a new month is not issued before this day, to let NSIDC settle its value

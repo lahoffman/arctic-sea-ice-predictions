@@ -4,8 +4,8 @@ name: update forecast
 
 on:
   schedule:
-    - cron: "17 14 2-12 * *"   # daily while the new monthly value is expected
-    - cron: "17 14 * * 1"      # weekly otherwise
+    - cron: "17 14 7-14 * *"    # daily from the 7th, once NSIDC has settled the new monthly value
+    - cron: "17 14 21,28 * *"   # two later tries in case the first week failed
   workflow_dispatch:
     inputs:
       init:
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -48,12 +49,32 @@ jobs:
             arcticwatch update
           fi
 
-      - name: Save new observations and forecasts
+      - name: Convert a new Sea Ice Outlook draft to PDF
+        id: sio
+        run: |
+          new=$(git status --porcelain reports | grep 'report.md' | awk '{print $2}' | head -1)
+          if [ -n "$new" ]; then
+            dir=$(dirname "$new")
+            (cd "$dir" && pandoc report.md -s --metadata title="Sea Ice Outlook" -H "$GITHUB_WORKSPACE/templates/sio_style.html" -o report.html \
+              && google-chrome --headless --no-sandbox --no-pdf-header-footer --print-to-pdf=report.pdf report.html \
+              && rm report.html)
+            echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save new observations, forecasts and reports
         run: |
           git config user.name "arcticWATCH"
           git config user.email "actions@users.noreply.github.com"
-          git add data/observations forecasts site/data
+          git add data/observations forecasts site/data reports
           git diff --cached --quiet || (git commit -m "Monthly update $(date -u +%Y-%m-%d)" && git push)
+
+      - name: Tell the maintainer that a draft is ready
+        if: steps.sio.outputs.dir != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Sea Ice Outlook draft ready: ${{ steps.sio.outputs.dir }}" \
+            --body "A draft report was generated in \`${{ steps.sio.outputs.dir }}\` (report.pdf, report.md, summary.json). Review it, add your interpretation under Further Insights, and submit it yourself. Nothing is submitted automatically. Afterwards run \`arcticwatch report-status\` to mark it reviewed or submitted."
 
       - name: Assemble the site
         run: cp -r forecasts site/forecasts

@@ -4,3 +4,4 @@ __pycache__/
 site/forecasts/
 data/observations/download_in_progress.xlsx
 *.egg-info/
+_to_delete/
